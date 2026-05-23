@@ -1,0 +1,53 @@
+{
+  "permissions": {
+    "allow": [
+      "Read",
+      "Read(.claude/**)",
+      "Glob",
+      "Grep",
+      "Edit(src/**)",
+      "Edit(lib/**)",
+      "Edit(test/**)",
+      "Edit(.claude/**)",
+      "Edit(*.json)",
+      "Edit(*.md)",
+      "Write",
+      "Bash(git status)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git checkout *)",
+      "Bash(git branch *)",
+      "Bash(git stash *)",
+      "Bash(npm *)",
+      "Bash(node *)",
+      "Bash(npx *)",
+      "Bash(ls *)",
+      "Bash(pwd)",
+      "Bash(cat *)",
+      "Bash(find *)",
+      "Bash(grep *)"
+    ],
+    "deny": [
+      "Bash(rm -rf *)",
+      "Bash(git push --force)",
+      "Bash(git reset --hard)",
+      "Bash(git rebase -i)",
+      "Bash(git clean -fd)",
+      "Bash(sudo *)",
+      "Bash(chmod 777 *)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(git pull *)",
+      "Bash(rm *)"
+    ],
+    "defaultMode": "default",
+    "additionalDirectories": [
+      "C:\\Users\\usuario\\repo estudio\\clade-practice",
+      "C:\\tmp"
+    ]
+  },
+  "language": "spanish"
+}
