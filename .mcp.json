@@ -3,10 +3,20 @@
     "github": {
       "type": "stdio",
       "command": "node",
-      "args": ["./node_modules/github-mcp-server/dist/index.js"],
+      "args": [
+        "./node_modules/github-mcp-server/dist/index.js"
+      ],
       "env": {
         "GITHUB_TOKEN": "${GITHUB_TOKEN}"
       }
+    },
+    "sqlite": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "@anthropic-ai/mcp-server-sqlite"
+      ],
+      "env": {}
     }
   }
 }

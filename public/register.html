@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unirme a la lista - Kōhi</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="container">
+    <div class="form-container">
+      <h2>Únete a Kōhi</h2>
+
+      <div id="message"></div>
+
+      <form id="registerForm" class="hidden">
+        <div class="form-group">
+          <label for="name">Nombre</label>
+          <input
+            type="text"
+            id="name"
+            name="name"
+            placeholder="Tu nombre completo"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            placeholder="tu@correo.com"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="password">Contraseña</label>
+          <input
+            type="password"
+            id="password"
+            name="password"
+            placeholder="Mínimo 8 caracteres"
+            required
+          />
+          <small style="color: var(--text-muted); display: block; margin-top: 5px;">
+            Mínimo 8 caracteres
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label for="confirmPassword">Confirmar contraseña</label>
+          <input
+            type="password"
+            id="confirmPassword"
+            name="confirmPassword"
+            placeholder="Repite tu contraseña"
+            required
+          />
+        </div>
+
+        <button type="submit" class="btn-primary" style="width: 100%;">
+          Registrarse
+        </button>
+
+        <div class="divider"></div>
+
+        <p style="margin-top: 20px;">
+          ¿Ya tienes cuenta?
+          <a href="/login.html" class="link">Inicia sesión</a>
+        </p>
+      </form>
+
+      <div id="successScreen" class="hidden">
+        <div style="text-align: center;">
+          <p style="font-size: 3em; margin-bottom: 20px;">✓</p>
+          <h3 style="font-size: 1.5em; margin-bottom: 20px;">¡Estás en la lista!</h3>
+          <div class="position-box">
+            <div class="position-number" id="assignedPosition"></div>
+            <div class="position-label">Tu posición en la cola</div>
+          </div>
+          <p style="color: var(--text-muted); margin-bottom: 20px;">
+            Te hemos enviado un email de confirmación.
+          </p>
+          <p style="color: var(--text-muted); margin-bottom: 30px;">
+            Podrás ver el progreso en tu cuenta.
+          </p>
+          <button class="btn-primary" onclick="window.location.href='/login.html'">
+            Ir al login
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('registerForm');
+    const messageDiv = document.getElementById('message');
+    const successScreen = document.getElementById('successScreen');
+    const assignedPosition = document.getElementById('assignedPosition');
+
+    // Mostrar formulario por defecto
+    form.classList.remove('hidden');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const name = document.getElementById('name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const confirmPassword = document.getElementById('confirmPassword').value;
+
+      // Validar
+      if (!name || !email || !password) {
+        showMessage('Completa todos los campos', 'error');
+        return;
+      }
+
+      if (password.length < 8) {
+        showMessage('La contraseña debe tener mínimo 8 caracteres', 'error');
+        return;
+      }
+
+      if (password !== confirmPassword) {
+        showMessage('Las contraseñas no coinciden', 'error');
+        return;
+      }
+
+      try {
+        const response = await fetch('/api/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, password })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          // Mostrar pantalla de éxito
+          form.classList.add('hidden');
+          successScreen.classList.remove('hidden');
+          assignedPosition.textContent = `#${data.position}`;
+        } else {
+          showMessage(data.error || 'Error en el registro', 'error');
+        }
+      } catch (err) {
+        showMessage('Error de conexión. Intenta de nuevo.', 'error');
+        console.error(err);
+      }
+    });
+
+    function showMessage(text, type) {
+      messageDiv.textContent = text;
+      messageDiv.className = `message ${type}`;
+      messageDiv.classList.remove('hidden');
+      setTimeout(() => {
+        messageDiv.classList.add('hidden');
+      }, 5000);
+    }
+  </script>
+</body>
+</html>
