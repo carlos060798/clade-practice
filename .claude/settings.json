@@ -49,5 +49,8 @@
       "C:\\tmp"
     ]
   },
-  "language": "spanish"
+  "language": "spanish",
+  "env": {
+    "GITHUB_TOKEN": "${GITHUB_TOKEN}"
+  }
 }

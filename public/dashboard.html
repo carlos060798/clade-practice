@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mi panel - Kōhi</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="dashboard-container container">
+    <div id="loading" style="text-align: center; padding: 40px;">
+      <p style="color: var(--text-muted);">Cargando...</p>
+    </div>
+
+    <div id="content" class="hidden">
+      <div class="header">
+        <p style="color: var(--text-muted); font-size: 0.9em; margin-bottom: 10px;">
+          Bienvenido a Kōhi
+        </p>
+        <h1 class="greeting">Hola, <span id="userName"></span></h1>
+      </div>
+
+      <div class="position-box">
+        <div class="position-number">
+          #<span id="userPosition"></span>
+        </div>
+        <div class="position-label">
+          Eres el <span id="positionOf"></span> de <span id="totalWaitlist"></span>
+        </div>
+      </div>
+
+      <div class="progress-container">
+        <div class="progress-label">Progreso en la cola</div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <p style="font-size: 0.85em; color: var(--text-muted); margin-top: 10px;">
+          <span id="remainingUsers"></span> personas antes que tú
+        </p>
+      </div>
+
+      <div class="qr-section">
+        <div class="qr-title">TU CÓDIGO DE INVITACIÓN</div>
+        <div class="qr-code">
+          <div class="qr-code-text">QR-<span id="qrId"></span></div>
+        </div>
+        <div class="qr-code-value" id="qrCode"></div>
+        <button class="btn-primary btn-copy" onclick="copyToClipboard()">
+          Copiar código
+        </button>
+        <p style="font-size: 0.85em; color: var(--text-muted); margin-top: 15px;">
+          Válido hasta: <span id="qrExpiry"></span>
+        </p>
+      </div>
+
+      <div class="user-info">
+        <div class="info-row">
+          <span class="info-label">Email</span>
+          <span class="info-value" id="userEmail"></span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Te registraste</span>
+          <span class="info-value" id="registeredDate"></span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Estado</span>
+          <span class="info-value" style="color: var(--success);">En lista de espera</span>
+        </div>
+      </div>
+
+      <button class="btn-logout" onclick="logout()">
+        Cerrar sesión
+      </button>
+    </div>
+
+    <div id="errorScreen" class="hidden">
+      <div style="text-align: center;">
+        <p style="font-size: 2em; margin-bottom: 20px; color: var(--error);">✕</p>
+        <h3 style="font-size: 1.5em; margin-bottom: 20px;">No hay sesión activa</h3>
+        <p style="color: var(--text-muted); margin-bottom: 30px;">
+          Por favor, inicia sesión para acceder al panel.
+        </p>
+        <button class="btn-primary" onclick="window.location.href='/login.html'">
+          Ir al login
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const token = localStorage.getItem('token');
+    const contentDiv = document.getElementById('content');
+    const loadingDiv = document.getElementById('loading');
+    const errorScreen = document.getElementById('errorScreen');
+
+    if (!token) {
+      loadingDiv.classList.add('hidden');
+      errorScreen.classList.remove('hidden');
+    } else {
+      loadUserData();
+    }
+
+    async function loadUserData() {
+      try {
+        const response = await fetch('/api/me', {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+
+        if (!response.ok) {
+          throw new Error('Unauthorized');
+        }
+
+        const user = await response.json();
+
+        // Poblar datos
+        document.getElementById('userName').textContent = user.name;
+        document.getElementById('userEmail').textContent = user.email;
+        document.getElementById('userPosition').textContent = user.position;
+        document.getElementById('positionOf').textContent = user.position;
+        document.getElementById('totalWaitlist').textContent = user.totalInWaitlist;
+
+        const remaining = user.position - 1;
+        document.getElementById('remainingUsers').textContent = remaining;
+
+        // Calcular porcentaje de progreso
+        const progress = (user.position / user.totalInWaitlist) * 100;
+        document.getElementById('progressFill').style.width = progress + '%';
+
+        // QR (ficticio)
+        const qrCode = `KOHI-${user.position.toString().padStart(5, '0')}-2026`;
+        document.getElementById('qrId').textContent = user.position;
+        document.getElementById('qrCode').textContent = qrCode;
+
+        // Fecha de expiración ficticia (15 de junio)
+        const expiryDate = new Date(2026, 5, 15).toLocaleDateString('es-ES', {
+          day: 'numeric',
+          month: 'long'
+        });
+        document.getElementById('qrExpiry').textContent = expiryDate;
+
+        // Fecha de registro
+        const today = new Date().toLocaleDateString('es-ES', {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric'
+        });
+        document.getElementById('registeredDate').textContent = today;
+
+        // Mostrar contenido
+        loadingDiv.classList.add('hidden');
+        contentDiv.classList.remove('hidden');
+      } catch (err) {
+        console.error('Error loading user data:', err);
+        loadingDiv.classList.add('hidden');
+        errorScreen.classList.remove('hidden');
+      }
+    }
+
+    function copyToClipboard() {
+      const qrCode = document.getElementById('qrCode').textContent;
+      navigator.clipboard.writeText(qrCode).then(() => {
+        const btn = event.target;
+        const originalText = btn.textContent;
+        btn.textContent = '¡Copiado!';
+        setTimeout(() => {
+          btn.textContent = originalText;
+        }, 2000);
+      });
+    }
+
+    function logout() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('userName');
+      window.location.href = '/';
+    }
+  </script>
+</body>
+</html>
