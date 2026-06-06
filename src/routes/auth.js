@@ -5,7 +5,16 @@ const { generateToken, authMiddleware } = require('../middleware/auth');
 
 const router = express.Router();
 
-// POST /api/register
+/**
+ * POST /api/register - Registra un nuevo usuario en la lista de espera
+ * Valida email y password, hashea la contraseña y asigna posición en la lista
+ * @param {object} req - Request de Express con { name, email, password } en body
+ * @param {object} res - Response de Express
+ * @returns {object} JSON con { message, id, position, email } si es exitoso (201)
+ * @throws {Error} 400 si faltan campos o password < 8 caracteres
+ * @throws {Error} 409 si el email ya está registrado
+ * @throws {Error} 500 si hay error en la base de datos
+ */
 router.post('/register', async (req, res) => {
   const { name, email, password } = req.body;
 

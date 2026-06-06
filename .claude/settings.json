@@ -1,4 +1,7 @@
 {
+  "env": {
+    "GITHUB_TOKEN": "${GITHUB_TOKEN}"
+  },
   "permissions": {
     "allow": [
       "Read",
@@ -23,11 +26,19 @@
       "Bash(npm *)",
       "Bash(node *)",
       "Bash(npx *)",
+      "Bash(node .claude/hook/revisor-convenciones.js *)",
+      "Bash(cat .claude/hook/reporte-convenciones.txt *)",
       "Bash(ls *)",
       "Bash(pwd)",
       "Bash(cat *)",
       "Bash(find *)",
-      "Bash(grep *)"
+      "Bash(grep *)",
+      "Edit(/.claude/skills/skill-parametros-demo/**)",
+      "PowerShell(cd \"C:\\\\Users\\\\usuario\\\\repo estudio\\\\clade-practice\\\\pagosproject\"; $ErrorActionPreference = 'Continue'; .\\\\.venv\\\\Scripts\\\\pytest.exe tests/ -v --tb=short 2>&1 | ForEach-Object { $_ } | Select-Object -Last 100)",
+      "PowerShell(cd \"C:\\\\Users\\\\usuario\\\\repo estudio\\\\clade-practice\\\\pagosproject\"; try { & .\\\\.venv\\\\Scripts\\\\pytest.exe -v 2>&1 } catch { Write-Host \"Error: $_\" })",
+      "Bash(tail -20 .claude/hook/reporte-convenciones.txt)",
+      "Bash(tail -5 .claude/bash-audit.log)",
+      "PowerShell(cd \"c:\\\\Users\\\\usuario\\\\repo estudio\\\\clade-practice\"; $env:MY_TOKEN = \"test-token-123\"; node .claude/hooks/hook-server.js)"
     ],
     "deny": [
       "Bash(rm -rf *)",
@@ -36,7 +47,9 @@
       "Bash(git rebase -i)",
       "Bash(git clean -fd)",
       "Bash(sudo *)",
-      "Bash(chmod 777 *)"
+      "Bash(chmod 777 *)",
+      "Edit(**/*.env)",
+      "Edit(**/.env.*)"
     ],
     "ask": [
       "Bash(git push *)",
@@ -49,8 +62,84 @@
       "C:\\tmp"
     ]
   },
-  "language": "spanish",
-  "env": {
-    "GITHUB_TOKEN": "${GITHUB_TOKEN}"
-  }
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "http",
+            "url": "http://localhost:8080/hooks/pre-tool-use",
+            "timeout": 30,
+            "headers": {
+              "Content-Type": "application/json",
+              "X-Hook-Token": "${MY_TOKEN}"
+            },
+            "allowedEnvVars": [
+              "MY_TOKEN"
+            ]
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -Command \"Add-Content -Path '.claude/bash-audit.log' -Value \\\"[$(Get-Date -Format 'o')] Comando Bash ejecutado\\\"\" 2>$null",
+            "shell": "powershell",
+            "async": true
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/block-rm.sh",
+            "args": [],
+            "if": "Bash(rm *)"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit",
+        "hooks": [
+          {
+            "type": "prompt",
+            "prompt": "Se acaba de editar un archivo. Ejecuta el revisor de convenciones del proyecto para validar que cumpla con las reglas (JSDoc, queries parametrizadas, sin secrets hardcodeados, validación de entrada). Si encuentras violaciones, sugiere específicamente cómo corregirlas y propón los cambios necesarios al código. El revisor está en: node .claude/hook/revisor-interactivo.js",
+            "continueOnBlock": true,
+            "statusMessage": "Analizando convenciones..."
+          }
+        ]
+      },
+      {
+        "matcher": "Bash(git commit *)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'echo \"[$(date -Is)] Git commit ejecutado\" >> .claude/git-commit-audit.log' 2>/dev/null &",
+            "shell": "bash",
+            "async": true
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "agent",
+            "prompt": "Eres un verificador de calidad para el proyecto Kōhi (Express + Node.js). Tu trabajo es inspeccionar el estado del proyecto antes de que el desarrollador dé por terminada la tarea actual. Haz lo siguiente:\n\nUsa Glob para encontrar todos los archivos .js en src/ y tests/.\n\nUsa Grep para buscar funciones sin JSDoc completo (funciones que no tienen comentarios /** con @param y @returns).\n\nUsa Grep para buscar queries SQL con template literals inseguros (queries que usan `SELECT ... ${variable}` en lugar de placeholders ?).\n\nUsa Grep para buscar TODO o FIXME pendientes en src/.\n\nVerifica que existan archivos de test para cada router (ej: test_auth.js, test_health.js).\n\nSi encuentras problemas en los puntos 2, 3 o 5, responde con un bloque de decisión explicando qué hay que corregir.\n\nLos TODOs del punto 4 repórtalos como advertencia pero no bloquees.\n\nSi todo está correcto, permite que Claude termine la tarea.",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  },
+  "language": "spanish"
 }
